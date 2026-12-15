@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      color: #182431;
+    }
+    #captcha {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+    #status {
+      padding: 0 12px 12px;
+      font-size: 13px;
+      color: #8c8c8c;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="captcha"></div>
+  <div id="status">正在加载人机验证…</div>
+  <script>
+    var captchaProvider = '';
+    var captchaSiteKey = '';
+    var captchaRendered = false;
+
+    function post(method, payload) {
+      try {
+        if (window.arkTsBridge && typeof window.arkTsBridge[method] === 'function') {
+          window.arkTsBridge[method](payload);
+        }
+      } catch (error) {
+        // 桥还没注册时忽略；验证码回调发生在用户交互之后，通常桥已经就绪。
+      }
+    }
+
+    function setStatus(text) {
+      var el = document.getElementById('status');
+      if (el) {
+        el.textContent = text;
+      }
+    }
+
+    function fail(message) {
+      setStatus(message);
+      post('onError', message);
+    }
+
+    function onCaptchaToken(token) {
+      setStatus('验证通过');
+      post('onToken', token);
+    }
+
+    // 把验证码内容的实际高度报回 App，弹窗按内容自适应。
+    var lastReportedHeight = 0;
+    function reportHeight() {
+      var captcha = document.getElementById('captcha');
+      var status = document.getElementById('status');
+      var height = 16 + (captcha ? captcha.getBoundingClientRect().height : 0) +
+        (status ? status.getBoundingClientRect().height : 0);
+      height = Math.ceil(height);
+      if (height > 0 && Math.abs(height - lastReportedHeight) >= 4) {
+        lastReportedHeight = height;
+        post('onHeight', String(height));
+      }
+    }
+
+    function observeHeight() {
+      reportHeight();
+      if (window.ResizeObserver) {
+        var observer = new ResizeObserver(function () {
+          reportHeight();
+        });
+        var captcha = document.getElementById('captcha');
+        var status = document.getElementById('status');
+        if (captcha) {
+          observer.observe(captcha);
+        }
+        if (status) {
+          observer.observe(status);
+        }
+      }
+      window.addEventListener('resize', reportHeight);
+      setInterval(reportHeight, 1000);
+    }
+
+    function loadScript(src, onload, onerror) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.defer = true;
+      if (onload) {
+        script.onload = onload;
+      }
+      if (onerror) {
+        script.onerror = onerror;
+      }
+      document.head.appendChild(script);
+    }
+
+    window.__captchaOnLoad = function () {
+      if (captchaProvider === 'hcaptcha') {
+        renderWidget(window.hcaptcha);
+      } else if (captchaProvider === 'recaptcha_v2') {
+        renderWidget(window.grecaptcha);
+      }
+    };
+
+    function renderWidget(api) {
+      if (!api || captchaRendered) {
+        return;
+      }
+      captchaRendered = true;
+      try {
+        api.render(document.getElementById('captcha'), {
+          sitekey: captchaSiteKey,
+          callback: onCaptchaToken,
+          'expired-callback': function () {
+            setStatus('验证已过期，请重试');
+          },
+          'error-callback': function () {
+            fail('人机验证加载失败，请重试');
+          }
+        });
+        setStatus('');
+      } catch (error) {
+        fail('人机验证加载失败，请重试');
+      }
+    }
+
+    function initCaptcha(provider, siteKey) {
+      captchaProvider = provider;
+      captchaSiteKey = siteKey;
+      captchaRendered = false;
+      var container = document.getElementById('captcha');
+      if (container) {
+        container.innerHTML = '';
+      }
+      if (!provider || !siteKey) {
+        fail('站点未配置人机验证');
+        return;
+      }
+      if (provider === 'hcaptcha') {
+        loadScript(
+          'https://js.hcaptcha.com/1/api.js?onload=__captchaOnLoad&render=explicit',
+          null,
+          function () { fail('人机验证加载失败，请检查网络'); }
+        );
+      } else if (provider === 'recaptcha_v2') {
+        loadScript(
+          'https://www.google.com/recaptcha/api.js?onload=__captchaOnLoad&render=explicit',
+          null,
+          function () { fail('人机验证加载失败，请检查网络'); }
+        );
+      } else if (provider === 'recaptcha_v3') {
+        setStatus('正在验证…');
+        loadScript(
+          'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(siteKey),
+          function () {
+            if (!window.grecaptcha) {
+              fail('人机验证加载失败，请重试');
+              return;
+            }
+            window.grecaptcha.ready(function () {
+              window.grecaptcha
+                .execute(siteKey, { action: 'login' })
+                .then(function (token) { onCaptchaToken(token); })
+                .catch(function () { fail('人机验证失败，请重试'); });
+            });
+          },
+          function () { fail('人机验证加载失败，请检查网络'); }
+        );
+      } else {
+        fail('不支持的人机验证服务商');
+      }
+      observeHeight();
+    }
+  </script>
+</body>
+</html>

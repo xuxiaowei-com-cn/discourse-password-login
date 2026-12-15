@@ -1,0 +1,8 @@
+en:
+  plugins:
+    discourse_password_login:
+      name: "App password login"
+  site_settings:
+    password_login_enabled: "Enable in-app username and password login (master switch)."
+    password_login_ios_enabled: "Allow native username and password login in the iOS app. When disabled, the app hides this entry and keeps using browser login."
+    password_login_require_captcha: "Require a Captcha challenge before an in-app username and password login. Requires the discourse-captcha plugin to be enabled and configured. When disabled, only the username and password are checked."

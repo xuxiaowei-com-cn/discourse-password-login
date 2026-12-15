@@ -1,0 +1,8 @@
+zh_CN:
+  plugins:
+    discourse_password_login:
+      name: "账号密码 App 登录"
+  site_settings:
+    password_login_enabled: "启用 App 内用户名密码登录（总开关）。"
+    password_login_ios_enabled: "允许 iOS App 使用用户名密码原生登录。关闭时 App 不显示该入口，继续使用浏览器登录。"
+    password_login_require_captcha: "用户名密码登录前要求完成人机验证（Captcha）。需要启用并配置 discourse-captcha 插件；关闭后不再校验验证码。"

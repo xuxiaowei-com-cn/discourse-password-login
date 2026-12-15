@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+plugins:
+  # 总开关：关闭时 status 仍返回 200（供 App 区分「没装插件」与「装了但没开」），
+  # challenge / user-api-key 返回 404。
+  password_login_enabled:
+    default: false
+    client: true
+    type: bool
+    area: "login"
+
+  # 第一版只对 iOS App 原生登录开放；其它平台继续使用浏览器授权。
+  # 关闭时 App 不显示「账号密码登录」入口，自动回落到原来的浏览器登录。
+  password_login_ios_enabled:
+    default: false
+    type: bool
+    area: "login"
+
+  # 登录前是否要求通过 discourse-captcha 配置的人机验证（hCaptcha / reCAPTCHA）。
+  # 开启时必须启用并正确配置官方 discourse-captcha 插件；否则原生登录不可用。
+  password_login_require_captcha:
+    default: true
+    type: bool
+    area: "login"
