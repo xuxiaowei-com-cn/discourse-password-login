@@ -12,6 +12,7 @@ module PasswordLogin
   # 「装了但没开」。status 始终返回 200；challenge / create 在未开启时返回 404。
   #
   # 这些接口不创建论坛登录会话，也不写 cookie（no_cookies），App 最终只保存 User-Api-Key。
+  # rubocop:disable Discourse/Plugins/CallRequiresPlugin -- status 必须始终可访问
   class NativeController < ::ApplicationController
     PLUGIN_NAME = "discourse-password-login"
     VERSION = "0.1.0"
@@ -243,3 +244,5 @@ module PasswordLogin
     end
   end
 end
+
+# rubocop:enable Discourse/Plugins/CallRequiresPlugin

@@ -65,7 +65,7 @@ module PasswordLogin
     end
 
     def validate_public_key!
-      raise Error.new(:public_key_invalid) unless public_key.n.num_bits >= 2048
+      raise Error.new(:public_key_invalid) if public_key.n.num_bits < 2048
     end
 
     def client_id
