@@ -1,0 +1,20 @@
+# 本仓库流水线配置：main 分支有代码推送（push）时，用 git-sync 把代码直接推送到 GitHub 同名镜像仓库。
+# 凭证来自 cnb.cool/xuxiaowei.io/discourse-app-envs 的 envs-sync.yml：
+#   GITHUB_SYNC_USERNAME / GITHUB_SYNC_TOKEN 需对 GitHub xuxiaowei-com-cn 下的目标仓库有写权限。
+
+.runner: &runner
+  runner:
+    cpus: 4
+
+main:
+  push:
+    - <<: *runner
+      stages:
+        - name: sync to github
+          image: tencentcom/git-sync
+          imports: https://cnb.cool/xuxiaowei.io/discourse-app-envs/-/blob/main/envs-sync.yml
+          settings:
+            target_url: https://github.com/xuxiaowei-com-cn/discourse-password-login.git
+            auth_type: https
+            username: ${GITHUB_SYNC_USERNAME}
+            password: ${GITHUB_SYNC_TOKEN}
